@@ -4,8 +4,6 @@
 # https://www.gnu.org/licenses/agpl-3.0.html
 
 # pylint: disable=invalid-name, too-many-ancestors
-from http import HTTPStatus
-
 from django.contrib.auth.models import Group, Permission
 from django.http import HttpResponseForbidden
 from django.urls import reverse
@@ -13,7 +11,7 @@ from django.urls import reverse
 from django_tenants.utils import tenant_context
 
 from tcms.bugs.tests.factory import BugFactory
-from tcms.tests.factories import ComponentFactory, TestCaseFactory
+from tcms.tests.factories import TestCaseFactory
 
 from tcms_tenants.tests import TenantGroupsTestCase, UserFactory
 from tenant_groups.models import Group as TenantGroup
@@ -151,12 +149,3 @@ class TestPermissions(TenantGroupsTestCase):
             follow=True,
         )
         self.assertIsInstance(response, HttpResponseForbidden)
-
-    def test_can_view_component(self):
-        with tenant_context(self.tenant):
-            existing = ComponentFactory()
-
-        response = self.client.get(
-            reverse("admin:management_component_change", args=[existing.pk])
-        )
-        self.assertEqual(HTTPStatus.OK, response.status_code)

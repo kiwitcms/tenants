@@ -161,6 +161,35 @@ class MultiTenantBehavior(TenantGroupsTestCase):
         self.assertNotContains(response, self.user_03.username)
         self.assertNotContains(response, self.user_04.username)
 
+    def test_component_admin_change_page_doesnt_crash_with_view_only_permissions(
+        self,
+    ):
+        view_only_user = UserFactory()
+        view_only_user.set_password("password")
+        view_only_user.save()
+
+        with utils.tenant_context(self.tenant):
+            view_only, _created = TenantGroup.objects.get_or_create(name="Viewer")
+            view_only.permissions.add(
+                Permission.objects.get(
+                    content_type__app_label="management",
+                    codename="view_component",
+                )
+            )
+            view_only.user_set.add(view_only_user)
+            self.tenant.authorized_users.add(view_only_user)
+
+        self.client.logout()
+        self.client.login(
+            username=view_only_user.username,
+            password="password",
+        )
+
+        response = self.client.get(
+            reverse("admin:management_component_change", args=[self.component.pk])
+        )
+        self.assertEqual(HTTPStatus.OK, response.status_code)
+
     @parameterized.expand(
         [
             ("user_01", lambda self: self.user_01),
